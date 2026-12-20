@@ -25,7 +25,7 @@ PIECE_VALUES = {
 
 def default_brain():
     return {
-        "version": 2,
+        "version": 3,
         "qTable": {},
         "games": 0,
         "whiteWins": 0,
@@ -66,50 +66,117 @@ def get_board_key(board):
     return f"{parts[0]} {parts[1]}"
 
 
-def evaluate_move_heuristic(board, move):
+def evaluate_position(board, perspective):
+    """Evaluación estática desde la perspectiva del jugador indicado."""
+    if board.is_checkmate():
+        return -100000.0 if board.turn == perspective else 100000.0
+    if board.is_game_over():
+        return 0.0
+
+    score = 0.0
+    for square, piece in board.piece_map().items():
+        sign = 1.0 if piece.color == perspective else -1.0
+        value = PIECE_VALUES.get(piece.piece_type, 0.0)
+        file_idx = chess.square_file(square)
+        rank_idx = chess.square_rank(square)
+        center = 3.5 - (abs(3.5 - file_idx) + abs(3.5 - rank_idx)) / 2.0
+
+        positional = 0.0
+        if piece.piece_type == chess.PAWN:
+            advance = rank_idx if piece.color == chess.WHITE else 7 - rank_idx
+            positional = advance * 0.08
+        elif piece.piece_type in (chess.KNIGHT, chess.BISHOP):
+            positional = center * 0.12
+        elif piece.piece_type == chess.QUEEN:
+            positional = center * 0.035
+
+        score += sign * (value + positional)
+
+    if board.is_check():
+        score += -0.35 if board.turn == perspective else 0.35
+    return score
+
+
+def move_order_score(board, move):
+    """Prioriza capturas valiosas, promociones y jaques para podar mejor."""
     score = 0.0
     if board.is_capture(move):
-        captured = board.piece_at(move.to_square)
-        if captured:
-            score += PIECE_VALUES.get(captured.piece_type, 0.0) * 0.45
+        victim = board.piece_at(move.to_square)
+        if victim:
+            score += 10 * PIECE_VALUES.get(victim.piece_type, 0.0)
         elif board.is_en_passant(move):
-            score += 0.45
+            score += 10.0
+        attacker = board.piece_at(move.from_square)
+        if attacker:
+            score -= PIECE_VALUES.get(attacker.piece_type, 0.0)
     if move.promotion:
-        score += PIECE_VALUES.get(move.promotion, 0.0) * 0.6
+        score += 80.0 + PIECE_VALUES.get(move.promotion, 0.0)
     board.push(move)
     if board.is_checkmate():
-        score += 100.0
+        score += 10000.0
     elif board.is_check():
-        score += 0.25
+        score += 0.5
     board.pop()
     return score
 
 
-def choose_move(board, brain, epsilon=0.15):
+def minimax(board, depth, alpha, beta, perspective):
+    if depth <= 0 or board.is_game_over():
+        return evaluate_position(board, perspective)
+
+    maximizing = board.turn == perspective
+    moves = sorted(
+        board.legal_moves,
+        key=lambda move: move_order_score(board, move),
+        reverse=True,
+    )
+    if not moves:
+        return evaluate_position(board, perspective)
+
+    best = -float("inf") if maximizing else float("inf")
+    for move in moves:
+        board.push(move)
+        value = minimax(board, depth - 1, alpha, beta, perspective)
+        board.pop()
+
+        if maximizing:
+            best = max(best, value)
+            alpha = max(alpha, best)
+        else:
+            best = min(best, value)
+            beta = min(beta, best)
+
+        if beta <= alpha:
+            break
+    return best
+
+
+def choose_move(board, brain, epsilon=0.15, depth=2):
+    """Elige una jugada legal mediante Minimax + Alpha-Beta y memoria Q."""
     moves = list(board.legal_moves)
     if not moves:
         return None
 
-    state = get_board_key(board)
-    state_q = brain["qTable"].get(state, {})
-
-    if random.random() < epsilon:
+    state_q = brain["qTable"].get(get_board_key(board), {})
+    if epsilon > 0 and random.random() < epsilon:
         return random.choice(moves)
 
-    best_move = moves[0]
+    perspective = board.turn
+    best_move = None
     best_score = -float("inf")
+    search_depth = max(1, min(int(depth), 3))
 
-    for move in moves:
+    for move in sorted(moves, key=lambda m: move_order_score(board, m), reverse=True):
         san = board.san(move)
-        learned = float(state_q.get(san, 0.0))
-        heuristic = evaluate_move_heuristic(board, move)
-        total = learned + heuristic + random.uniform(0.0, 0.02)
-        if total > best_score:
-            best_score = total
+        board.push(move)
+        score = minimax(board, search_depth - 1, -float("inf"), float("inf"), perspective)
+        board.pop()
+        score += float(state_q.get(san, 0.0)) * 0.03
+        if score > best_score:
+            best_score = score
             best_move = move
 
     return best_move
-
 
 def learn_from_game(brain, history, result, max_states=150000):
     if not history:
@@ -750,7 +817,7 @@ def lichess_worker(event_queue, command_queue):
             if is_my_turn and (auto_play or manual_step) and (time.time() - last_move_attempt_at > 1.1):
                 manual_step = False
                 legal_moves = list(board.legal_moves)
-                move = choose_move(board, brain, epsilon=0.08)
+                move = choose_move(board, brain, epsilon=0.0, depth=2)
                 if move and move in legal_moves:
                     thought = describe_move_thought(board, move, brain)
                     think_time = random.uniform(0.65, 1.45)
