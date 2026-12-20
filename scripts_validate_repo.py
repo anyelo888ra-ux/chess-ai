@@ -17,6 +17,9 @@ REQUIRED_HTML_TOKENS = [
     "btnPlayHuman",
     "btnExport",
     "fileImport",
+    "engineDepth",
+    "function minimax(",
+    "function evaluatePosition(",
 ]
 
 def check_files():
