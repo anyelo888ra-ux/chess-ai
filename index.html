@@ -307,6 +307,14 @@
         <button id="btn1k" class="p">1,000 Partidas</button>
         <button id="btnPlayHuman" class="b btn-full">Jugar vs Bot (Blancas)</button>
       </div>
+      <div class="range-row" style="margin-top:9px;">
+        <label for="engineDepth">Pensamiento:</label>
+        <select id="engineDepth" style="flex:1;background:#0e131c;color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px;">
+          <option value="1">Rápido · 1 ply</option>
+          <option value="2" selected>Normal · 2 ply</option>
+          <option value="3">Fuerte · 3 ply</option>
+        </select>
+      </div>
       <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
       <div style="font-size:11.5px;color:var(--muted);margin-top:4px;" id="progressLabel">Progreso: 0% • 0 pts/s</div>
 
@@ -440,7 +448,7 @@
         cmdLog(`human.move ${move.san}`, "info");
         setMascot("think", "Calculando respuesta...");
         setTimeout(() => {
-          const botMove = chooseMove(game, 0.05);
+          const botMove = chooseMove(game, 0, Number(document.getElementById("engineDepth").value));
           if (botMove) {
             const cap = Boolean(botMove.captured);
             game.move(botMove);
@@ -466,26 +474,78 @@
       document.getElementById("pgnBox").textContent = pgn ? `PGN: ${pgn}` : "PGN: (sin jugadas aún)";
     }
 
-    function chooseMove(chessObj, epsilon = 0.15) {
+    function evaluatePosition(chessObj, perspective) {
+      if (chessObj.in_checkmate()) return chessObj.turn() === perspective ? -100000 : 100000;
+      if (chessObj.game_over()) return 0;
+      const boardState = chessObj.board();
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = boardState[r][c];
+          if (!piece) continue;
+          const sign = piece.color === perspective ? 1 : -1;
+          const center = 3.5 - (Math.abs(3.5 - c) + Math.abs(3.5 - r)) / 2;
+          let positional = 0;
+          if (piece.type === "p") positional = (piece.color === "w" ? 6 - r : r - 1) * 0.08;
+          if (piece.type === "n" || piece.type === "b") positional = center * 0.12;
+          if (piece.type === "q") positional = center * 0.035;
+          score += sign * (PIECE_VALUES[piece.type] + positional);
+        }
+      }
+      if (chessObj.in_check()) score += chessObj.turn() === perspective ? -0.35 : 0.35;
+      return score;
+    }
+
+    function moveOrderScore(move) {
+      const victim = move.captured ? PIECE_VALUES[move.captured] : 0;
+      const attacker = PIECE_VALUES[move.piece] || 1;
+      return (victim * 10 - attacker) + (move.promotion ? 80 : 0);
+    }
+
+    function minimax(chessObj, depth, alpha, beta, perspective) {
+      if (depth <= 0 || chessObj.game_over()) return evaluatePosition(chessObj, perspective);
+      const maximizing = chessObj.turn() === perspective;
+      const moves = chessObj.moves({ verbose: true }).sort((a, b) => moveOrderScore(b) - moveOrderScore(a));
+      if (!moves.length) return evaluatePosition(chessObj, perspective);
+      let best = maximizing ? -Infinity : Infinity;
+      for (const candidate of moves) {
+        const played = chessObj.move({ from: candidate.from, to: candidate.to, promotion: candidate.promotion || "q" });
+        if (!played) continue;
+        const value = minimax(chessObj, depth - 1, alpha, beta, perspective);
+        chessObj.undo();
+        if (maximizing) {
+          best = Math.max(best, value);
+          alpha = Math.max(alpha, best);
+        } else {
+          best = Math.min(best, value);
+          beta = Math.min(beta, best);
+        }
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+
+    function chooseMove(chessObj, epsilon = 0.15, requestedDepth = null) {
       const moves = chessObj.moves({ verbose: true });
       if (!moves.length) return null;
       const state = getStateKey(chessObj);
       const qState = brain.qTable[state] || {};
+      const training = epsilon > 0;
+      if (training && Math.random() < epsilon) return moves[Math.floor(Math.random() * moves.length)];
 
-      if (Math.random() < epsilon) {
-        return moves[Math.floor(Math.random() * moves.length)];
-      }
-
+      const depth = requestedDepth || (training ? 1 : Number(document.getElementById("engineDepth")?.value || 2));
+      const perspective = chessObj.turn();
       let best = moves[0];
       let bestScore = -Infinity;
-      for (const m of moves) {
-        const learned = Number(qState[m.san] || 0);
-        const cap = m.captured ? PIECE_VALUES[m.captured] * 0.45 : 0;
-        const promo = m.promotion ? PIECE_VALUES[m.promotion] * 0.6 : 0;
-        const score = learned + cap + promo + Math.random() * 0.02;
+      for (const candidate of moves) {
+        const played = chessObj.move({ from: candidate.from, to: candidate.to, promotion: candidate.promotion || "q" });
+        if (!played) continue;
+        const score = minimax(chessObj, depth - 1, -Infinity, Infinity, perspective)
+          + Number(qState[candidate.san] || 0) * 0.03;
+        chessObj.undo();
         if (score > bestScore) {
           bestScore = score;
-          best = m;
+          best = candidate;
         }
       }
       return best;
@@ -644,7 +704,7 @@
       }
       const state = getStateKey(game);
       const turn = game.turn();
-      const m = chooseMove(game, 0.15);
+      const m = chooseMove(game, 0.15, 1);
       if (m) {
         const cap = Boolean(m.captured);
         game.move(m);
