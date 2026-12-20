@@ -612,21 +612,32 @@ def square_to_coords(page, sq_name, orientation="white"):
 
 
 def describe_move_thought(board, move, brain):
+    """Explica una jugada usando la evaluación actual del motor Minimax."""
     state = get_board_key(board)
-    learned = float(brain["qTable"].get(state, {}).get(board.san(move), 0.0))
-    heur = evaluate_move_heuristic(board, move)
+    san = board.san(move)
+    learned = float(brain["qTable"].get(state, {}).get(san, 0.0))
+    perspective = board.turn
+    before = evaluate_position(board, perspective)
     reasons = []
-    if heur >= 90.0:
-        reasons.append("¡veo mate!")
-    elif board.is_capture(move):
-        reasons.append("captura")
+
+    is_capture = board.is_capture(move)
+    is_promotion = move.promotion is not None
     board.push(move)
-    if board.is_check():
+    after = evaluate_position(board, perspective)
+    if board.is_checkmate():
+        reasons.append("¡mate!")
+    elif is_capture:
+        reasons.append("captura")
+    if is_promotion:
+        reasons.append("promoción")
+    if board.is_check() and not board.is_checkmate():
         reasons.append("jaque")
     board.pop()
+
+    heur = after - before
     if not reasons:
         reasons.append("desarrollo/control")
-    return f"{board.san(move)} ({', '.join(reasons)} | Q={learned:+.2f}, H={heur:+.2f})"
+    return f"{san} ({', '.join(reasons)} | Q={learned:+.2f}, H={heur:+.2f})"
 
 
 def handle_promotion_if_needed(page, move):
