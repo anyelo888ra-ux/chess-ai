@@ -393,7 +393,17 @@
     let brain = (() => {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...defaultBrain(), ...JSON.parse(raw) } : defaultBrain();
+        const loaded = raw ? JSON.parse(raw) : {};
+        const migrated = { ...defaultBrain(), ...loaded };
+        migrated.version = 3;
+        if (!migrated.qTable || typeof migrated.qTable !== "object" || Array.isArray(migrated.qTable)) {
+          migrated.qTable = {};
+        }
+        for (const key of ["games", "whiteWins", "blackWins", "draws"]) {
+          const value = Number(migrated[key]);
+          migrated[key] = Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+        }
+        return migrated;
       } catch {
         return defaultBrain();
       }
@@ -731,7 +741,9 @@
     }
 
     function mergeBrain(incoming) {
-      if (!incoming || typeof incoming.qTable !== "object") return;
+      if (!incoming || !incoming.qTable || typeof incoming.qTable !== "object" || Array.isArray(incoming.qTable)) {
+        throw new Error("Formato de cerebro inválido: falta qTable.");
+      }
       const g1 = Math.max(1, brain.games);
       const g2 = Math.max(1, incoming.games || 1);
       const w1 = g1 / (g1 + g2);
