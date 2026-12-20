@@ -3,102 +3,355 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chess AI Sandbox v2</title>
+  <title>Nexus Chess AI Sandbox v3</title>
   <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css" />
   <style>
     :root {
-      --bg: #0f1115;
-      --card: #181c24;
-      --card-2: #222834;
-      --text: #eef2f7;
-      --muted: #9aa5b4;
-      --green: #2e7d32;
-      --blue: #1565c0;
-      --purple: #6a1b9a;
-      --red: #c62828;
+      --bg: #0b0e14;
+      --panel: #131822;
+      --panel-2: #1b2230;
+      --border: #2a3448;
+      --text: #eef3fb;
+      --muted: #93a2b8;
+      --accent: #38bdf8;
+      --green: #16a34a;
+      --blue: #2563eb;
+      --purple: #7c3aed;
+      --red: #dc2626;
+      --amber: #d97706;
     }
     * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
       margin: 0;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-    }
-    h1 { margin: 0; font-size: 24px; }
-    .layout {
-      display: flex;
-      gap: 24px;
-      flex-wrap: wrap;
-      justify-content: center;
-      max-width: 980px;
-      width: 100%;
-    }
-    #board { width: 420px; max-width: 92vw; }
-    .panel {
-      background: var(--card);
-      border-radius: 12px;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #151c2b 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
       padding: 18px;
-      width: 360px;
+    }
+    .topbar {
+      max-width: 1280px;
+      margin: 0 auto 16px;
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 18px;
     }
-    h2 { margin: 6px 0 2px; font-size: 15px; color: #81c784; }
-    button, .file-btn {
-      width: 100%;
-      border: 0;
-      border-radius: 8px;
-      padding: 10px 12px;
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+    .badge {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
       font-weight: 600;
-      font-size: 14px;
-      color: #fff;
-      cursor: pointer;
-      text-align: center;
-      display: block;
     }
+    .grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 440px 340px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+    #board { width: 100%; }
+    .board-meta {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pgn-box {
+      margin-top: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 84px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .controls h2 { margin: 4px 0 8px; font-size: 13px; text-transform: uppercase; color: var(--accent); letter-spacing: 0.6px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-full { grid-column: 1 / -1; }
+    button, .file-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 11px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    button:hover, .file-btn:hover { filter: brightness(1.12); }
+    button:active { transform: scale(0.98); }
     .g { background: var(--green); }
     .b { background: var(--blue); }
     .p { background: var(--purple); }
     .r { background: var(--red); }
-    button:hover, .file-btn:hover { filter: brightness(1.1); }
+    .a { background: var(--amber); }
+    .dark { background: #263044; border: 1px solid var(--border); }
     input[type="file"] { display: none; }
-    .stats {
-      background: var(--card-2);
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 13.5px;
-      line-height: 1.65;
+
+    .progress-wrap {
+      margin-top: 8px;
+      background: #0d1118;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
     }
-    .status { font-size: 13px; color: var(--muted); min-height: 18px; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8, #a855f7);
+      transition: width 0.12s ease;
+    }
+    .stats {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .stat small { color: var(--muted); display: block; font-size: 11px; }
+    .stat strong { font-size: 15px; }
+
+    /* Mascota SVG reactiva */
+    .mascot-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .mascot-svg { width: 68px; height: 68px; flex: 0 0 auto; }
+    .mascot-bubble {
+      background: #0e131c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      flex: 1;
+    }
+    .bob { animation: bob 1.6s ease-in-out infinite; }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* CMD en vivo */
+    .right-stack { display: flex; flex-direction: column; gap: 14px; }
+    .cmd-window {
+      background: #070a0f;
+      border: 1px solid #1f2d3d;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cmd-bar, .win-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      user-select: none;
+    }
+    .cmd-bar { background: #111827; border-bottom: 1px solid #1f2d3d; color: #86efac; }
+    .cmd-body {
+      height: 230px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.48;
+    }
+    .cmd-line { margin-bottom: 3px; word-break: break-word; }
+    .cmd-ts { color: #64748b; }
+    .cmd-ok { color: #4ade80; }
+    .cmd-info { color: #38bdf8; }
+    .cmd-warn { color: #fbbf24; }
+    .cmd-err { color: #f87171; }
+
+    /* Ventana tipo Windows del cerebro */
+    .win-window {
+      background: #1b202c;
+      border: 1px solid #3b475e;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+    .win-bar {
+      background: linear-gradient(90deg, #1d4ed8, #0f172a);
+      color: #fff;
+      cursor: grab;
+    }
+    .win-dots { display: flex; gap: 6px; }
+    .win-dot {
+      width: 18px; height: 18px; border-radius: 4px;
+      background: rgba(255,255,255,0.14);
+      display: grid; place-items: center; font-size: 11px; cursor: pointer;
+    }
+    .win-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .win-body.collapsed { display: none; }
+    .brain-list {
+      max-height: 210px;
+      overflow-y: auto;
+      background: #0f141d;
+      border: 1px solid #2b3548;
+      border-radius: 8px;
+      padding: 8px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+    }
+    .brain-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 2px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .q-pos { color: #4ade80; }
+    .q-neg { color: #f87171; }
+    .range-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    input[type="range"] { flex: 1; }
   </style>
 </head>
 <body>
-  <h1>Chess Bot Sandbox v2</h1>
-  <div class="layout">
-    <div id="board"></div>
-    <div class="panel">
-      <div class="status" id="statusText">Listo.</div>
+  <div class="topbar">
+    <div class="brand">
+      <!-- Icono SVG público / inline -->
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#2563eb"/>
+        <path d="M7 19h10M9 19l1-5-2-2 1-4 3-2 3 2 1 4-2 2 1 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1>Nexus Chess AI Sandbox</h1>
+      <span class="badge">v3 • Chunked 1K + SVG Fallback</span>
+    </div>
+    <div id="statusText" style="font-size:13px;color:var(--muted);">Listo.</div>
+  </div>
 
-      <h2>Modo Entrenamiento</h2>
-      <button id="btnToggle" class="g">Auto-jugar (Visual)</button>
-      <button id="btn1k" class="p">Entrenar 1,000 Partidas</button>
-      <button id="btnPlayHuman" class="b">Jugar vs Bot (Blancas)</button>
+  <div class="grid">
+    <!-- Tablero -->
+    <div class="card">
+      <div id="board"></div>
+      <div class="board-meta">
+        <button id="btnFlip" class="dark">Girar tablero</button>
+        <button id="btnNewGame" class="dark">Nueva partida</button>
+        <div class="range-row" style="flex:1;min-width:140px;">
+          <span>Vel:</span>
+          <input id="speedRange" type="range" min="25" max="400" value="95" />
+          <span id="speedVal">95ms</span>
+        </div>
+      </div>
+      <div class="pgn-box" id="pgnBox">PGN: (sin jugadas aún)</div>
+    </div>
 
-      <h2>Sincronizacion Python</h2>
-      <button id="btnExport" class="b">Descargar cerebro_ajedrez.json</button>
-      <label class="file-btn g">
-        Fusionar Cerebro desde Python
-        <input type="file" id="fileImport" accept=".json" />
-      </label>
-      <button id="btnReset" class="r">Reiniciar Memoria</button>
+    <!-- Controles + Muñequito -->
+    <div class="card controls">
+      <div class="mascot-box">
+        <svg id="mascot" class="mascot-svg bob" viewBox="0 0 80 80" aria-label="Mascota del bot">
+          <circle cx="40" cy="42" r="28" fill="#ef4444" stroke="#fecaca" stroke-width="2.5"/>
+          <circle cx="30" cy="38" r="6" fill="#0f172a"/>
+          <circle cx="50" cy="38" r="6" fill="#0f172a"/>
+          <path id="eyeL" d="M29 35l2-3 2 3-2 3z" fill="#fff"/>
+          <path id="eyeR" d="M49 35l2-3 2 3-2 3z" fill="#fff"/>
+          <path id="mouth" d="M31 51q9 7 18 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <text x="40" y="66" text-anchor="middle" font-size="6.5" fill="#fff" font-weight="700">Team c00lkid</text>
+        </svg>
+        <div class="mascot-bubble" id="mascotMsg">¡Hola! Listo para entrenar o jugar.</div>
+      </div>
+
+      <h2>Entrenamiento</h2>
+      <div class="btn-grid">
+        <button id="btnToggle" class="g">Auto-jugar</button>
+        <button id="btn1k" class="p">1,000 Partidas</button>
+        <button id="btnPlayHuman" class="b btn-full">Jugar vs Bot (Blancas)</button>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:4px;" id="progressLabel">Progreso: 0% • 0 pts/s</div>
+
+      <h2>Sincronización JSON</h2>
+      <div class="btn-grid">
+        <button id="btnExport" class="b">Exportar .json</button>
+        <label class="file-btn g">
+          Fusionar .json
+          <input type="file" id="fileImport" accept=".json" />
+        </label>
+        <button id="btnReset" class="r btn-full">Reiniciar memoria</button>
+      </div>
 
       <div class="stats" id="statsBox"></div>
+    </div>
+
+    <!-- CMD + Ventana Windows del Cerebro -->
+    <div class="right-stack">
+      <div class="cmd-window">
+        <div class="cmd-bar">
+          <span>C:\NEXUS\CHESS-BOT&gt; LIVE CMD</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btnCopyCmd" class="dark" style="padding:3px 8px;font-size:11px;">Copiar</button>
+            <button id="btnClearCmd" class="dark" style="padding:3px 8px;font-size:11px;">Limpiar</button>
+          </div>
+        </div>
+        <div class="cmd-body" id="cmdBody"></div>
+      </div>
+
+      <div class="win-window" id="brainWindow">
+        <div class="win-bar" id="brainWinBar">
+          <span>🧠 Brain Inspector.exe — Memoria en tiempo real</span>
+          <div class="win-dots">
+            <div class="win-dot" id="btnMinWin" title="Minimizar">—</div>
+          </div>
+        </div>
+        <div class="win-body" id="brainWinBody">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+            <span id="brainMemBarText">Memoria: 0 / 80,000 estados</span>
+            <span id="brainEpsText">Epsilon: 0.15</span>
+          </div>
+          <div class="progress-wrap" style="margin-top:0;"><div class="progress-bar" id="memBar"></div></div>
+          <div class="brain-list" id="brainList">Sin entradas aprendidas todavía.</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -106,11 +359,27 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
   <script>
-    const STORAGE_KEY = "chessBotBrain_v2";
+    const STORAGE_KEY = "chessBotBrain_v3";
+    const MAX_STATES = 80000;
     const PIECE_VALUES = { p: 1, n: 3, b: 3.2, r: 5, q: 9, k: 0 };
 
+    // Generador SVG de respaldo para que las piezas NUNCA salgan en blanco
+    function svgPieceDataUri(piece) {
+      const isWhite = piece[0] === "w";
+      const type = piece[1];
+      const fill = isWhite ? "#f8fafc" : "#1e293b";
+      const stroke = isWhite ? "#0f172a" : "#e2e8f0";
+      const glyphs = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
+      const g = glyphs[type] || "?";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="27" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+        <text x="32" y="43" text-anchor="middle" font-size="34" fill="${stroke}" font-family="Segoe UI Symbol, Apple Color Emoji, sans-serif">${g}</text>
+      </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
     function defaultBrain() {
-      return { version: 2, qTable: {}, games: 0, whiteWins: 0, blackWins: 0, draws: 0 };
+      return { version: 3, qTable: {}, games: 0, whiteWins: 0, blackWins: 0, draws: 0 };
     }
 
     let brain = (() => {
@@ -123,14 +392,40 @@
     })();
 
     const game = new Chess();
-    let mode = "idle";
+    let mode = "idle"; // idle | selfplay | vs_human | training
     let timer = null;
     let history = [];
+    let lastStateKey = "";
+
+    function cmdLog(msg, level = "info") {
+      const body = document.getElementById("cmdBody");
+      const now = new Date().toTimeString().slice(0, 8);
+      const line = document.createElement("div");
+      line.className = "cmd-line";
+      line.innerHTML = `<span class="cmd-ts">[${now}]</span> <span class="cmd-${level}">${msg}</span>`;
+      body.appendChild(line);
+      while (body.children.length > 220) body.removeChild(body.firstChild);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function setMascot(mood, text) {
+      const mouth = document.getElementById("mouth");
+      const msg = document.getElementById("mascotMsg");
+      msg.textContent = text;
+      if (mood === "happy") mouth.setAttribute("d", "M28 49q12 13 24 0");
+      else if (mood === "alert") mouth.setAttribute("d", "M30 56q10-10 20 0");
+      else if (mood === "think") mouth.setAttribute("d", "M32 53h16");
+      else mouth.setAttribute("d", "M31 51q9 7 18 0");
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
 
     const board = Chessboard("board", {
       draggable: true,
       position: "start",
-      pieceTheme: "https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/img/chesspieces/wikipedia/{piece}.png",
+      pieceTheme: (piece) => svgPieceDataUri(piece),
       onDragStart: (source, piece) => {
         if (mode !== "vs_human" || game.game_over()) return false;
         if (piece.startsWith("b")) return false;
@@ -140,25 +435,35 @@
         const move = game.move({ from: source, to: target, promotion: "q" });
         if (!move) return "snapback";
         board.position(game.fen());
-        setStatus("Turno del bot...");
+        lastStateKey = getStateKey(game);
+        updatePgn();
+        cmdLog(`human.move ${move.san}`, "info");
+        setMascot("think", "Calculando respuesta...");
         setTimeout(() => {
           const botMove = chooseMove(game, 0.05);
           if (botMove) {
+            const cap = Boolean(botMove.captured);
             game.move(botMove);
             board.position(game.fen());
+            lastStateKey = getStateKey(game);
+            updatePgn();
+            cmdLog(`bot.move ${botMove.san}${cap ? " [CAPTURE]" : ""}`, cap ? "warn" : "ok");
+            setMascot(cap ? "happy" : "idle", cap ? "¡Capturé pieza!" : "Tu turno.");
           }
           checkHumanEnd();
-        }, 180);
+          renderBrainInspector();
+        }, 160);
       }
     });
-
-    function setStatus(msg) {
-      document.getElementById("statusText").textContent = msg;
-    }
 
     function getStateKey(chessObj) {
       const parts = chessObj.fen().split(" ");
       return `${parts[0]} ${parts[1]}`;
+    }
+
+    function updatePgn() {
+      const pgn = game.pgn();
+      document.getElementById("pgnBox").textContent = pgn ? `PGN: ${pgn}` : "PGN: (sin jugadas aún)";
     }
 
     function chooseMove(chessObj, epsilon = 0.15) {
@@ -189,45 +494,76 @@
     function learnFromGame(hist, result) {
       if (!hist.length) return;
       const lr = 0.18;
-      hist.forEach((step, idx) => {
-        if (!brain.qTable[step.state]) {
-          if (Object.keys(brain.qTable).length >= 80000) return;
-          brain.qTable[step.state] = {};
+      const statesObj = brain.qTable;
+      let count = Object.keys(statesObj).length;
+      for (let i = 0; i < hist.length; i++) {
+        const step = hist[i];
+        if (!statesObj[step.state]) {
+          if (count >= MAX_STATES) continue;
+          statesObj[step.state] = {};
+          count++;
         }
         const reward = result === "w" ? (step.turn === "w" ? 1 : -1)
                      : result === "b" ? (step.turn === "b" ? 1 : -1)
                      : -0.15;
-        const weight = 0.35 + 0.65 * ((idx + 1) / hist.length);
-        const cur = Number(brain.qTable[step.state][step.move] || 0);
-        brain.qTable[step.state][step.move] = Number((cur + lr * (reward * weight - cur)).toFixed(4));
-      });
+        const weight = 0.35 + 0.65 * ((i + 1) / hist.length);
+        const cur = Number(statesObj[step.state][step.move] || 0);
+        statesObj[step.state][step.move] = Number((cur + lr * (reward * weight - cur)).toFixed(4));
+      }
     }
 
     function saveBrain() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(brain));
       } catch {
-        setStatus("localStorage lleno: descarga el .json para respaldar.");
+        cmdLog("localStorage lleno: exporta cerebro_ajedrez.json", "warn");
       }
       renderStats();
+      renderBrainInspector();
     }
 
     function renderStats() {
       const states = Object.keys(brain.qTable).length;
-      const kb = Math.round((JSON.stringify(brain).length) / 1024);
+      const kb = Math.round(JSON.stringify(brain).length / 1024);
       document.getElementById("statsBox").innerHTML = `
-        <div><strong>Partidas:</strong> ${brain.games}</div>
-        <div><strong>Blancas / Negras / Tablas:</strong> ${brain.whiteWins} / ${brain.blackWins} / ${brain.draws}</div>
-        <div><strong>Estados en memoria:</strong> ${states.toLocaleString()}</div>
-        <div><strong>Tamano aprox.:</strong> ${kb.toLocaleString()} KB</div>
+        <div class="stat"><small>Partidas</small><strong>${brain.games.toLocaleString()}</strong></div>
+        <div class="stat"><small>Estados</small><strong>${states.toLocaleString()}</strong></div>
+        <div class="stat"><small>W / B / D</small><strong>${brain.whiteWins}/${brain.blackWins}/${brain.draws}</strong></div>
+        <div class="stat"><small>Tamaño</small><strong>${kb.toLocaleString()} KB</strong></div>
       `;
+    }
+
+    function renderBrainInspector() {
+      const states = Object.keys(brain.qTable);
+      const pct = Math.min(100, (states.length / MAX_STATES) * 100);
+      const eps = Math.max(0.05, 0.25 - brain.games * 0.0001).toFixed(3);
+      document.getElementById("brainMemBarText").textContent = `Memoria: ${states.length.toLocaleString()} / ${MAX_STATES.toLocaleString()} estados`;
+      document.getElementById("brainEpsText").textContent = `Epsilon: ${eps}`;
+      document.getElementById("memBar").style.width = `${pct.toFixed(1)}%`;
+
+      const targetKey = brain.qTable[lastStateKey] ? lastStateKey : states[states.length - 1];
+      const listEl = document.getElementById("brainList");
+      if (!targetKey) {
+        listEl.textContent = "Sin entradas aprendidas todavía.";
+        return;
+      }
+      const entries = Object.entries(brain.qTable[targetKey] || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12);
+      listEl.innerHTML = `<div style="color:#38bdf8;margin-bottom:4px;">FEN: ${targetKey.slice(0, 46)}...</div>` +
+        entries.map(([san, val]) => `
+          <div class="brain-row">
+            <span>${san}</span>
+            <span class="${val >= 0 ? "q-pos" : "q-neg"}">${val >= 0 ? "+" : ""}${Number(val).toFixed(4)}</span>
+          </div>
+        `).join("");
     }
 
     function playInstantGame() {
       const temp = new Chess();
       const hist = [];
       const eps = Math.max(0.05, 0.25 - brain.games * 0.0001);
-      while (!temp.game_over() && hist.length < 160) {
+      while (!temp.game_over() && hist.length < 150) {
         const state = getStateKey(temp);
         const turn = temp.turn();
         const m = chooseMove(temp, eps);
@@ -244,11 +580,49 @@
       }
       brain.games++;
       learnFromGame(hist, res);
+      if (hist.length) lastStateKey = hist[hist.length - 1].state;
+    }
+
+    function train1kChunked(total = 1000) {
+      if (mode === "training") return;
+      clearTimeout(timer);
+      mode = "training";
+      let done = 0;
+      const chunkSize = 50;
+      const startTime = performance.now();
+      cmdLog(`train.start total=${total} chunk=${chunkSize}`, "info");
+      setMascot("think", "¡Modo turbo 1K activado!");
+
+      function step() {
+        const n = Math.min(chunkSize, total - done);
+        for (let i = 0; i < n; i++) playInstantGame();
+        done += n;
+        const pct = (done / total) * 100;
+        const elapsed = Math.max(0.05, (performance.now() - startTime) / 1000);
+        const rate = Math.round(done / elapsed);
+        document.getElementById("progressBar").style.width = `${pct.toFixed(1)}%`;
+        document.getElementById("progressLabel").textContent = `Progreso: ${pct.toFixed(0)}% • ${rate} pts/s`;
+        renderStats();
+        renderBrainInspector();
+        cmdLog(`train.chunk ${done}/${total} (${rate} pts/s)`, "ok");
+
+        if (done < total) {
+          requestAnimationFrame(step);
+        } else {
+          saveBrain();
+          mode = "idle";
+          setStatus(`1,000 partidas listas en ${elapsed.toFixed(1)}s`);
+          setMascot("happy", "¡1,000 partidas aprendidas!");
+          cmdLog(`train.complete total_games=${brain.games}`, "ok");
+        }
+      }
+      requestAnimationFrame(step);
     }
 
     function stepSelfPlay() {
       if (mode !== "selfplay") return;
-      if (game.game_over() || history.length >= 160) {
+      const delay = Number(document.getElementById("speedRange").value);
+      if (game.game_over() || history.length >= 150) {
         let res = "d";
         if (game.in_checkmate()) {
           res = game.turn() === "w" ? "b" : "w";
@@ -259,30 +633,40 @@
         brain.games++;
         learnFromGame(history, res);
         saveBrain();
+        cmdLog(`game.end result=${res} moves=${history.length}`, "ok");
+        setMascot(res === "d" ? "alert" : "happy", res === "d" ? "Tablas, ¡otra!" : `¡Ganaron ${res === "w" ? "Blancas" : "Negras"}!`);
         game.reset();
         board.position("start");
         history = [];
-        timer = setTimeout(stepSelfPlay, 220);
+        updatePgn();
+        timer = setTimeout(stepSelfPlay, 240);
         return;
       }
       const state = getStateKey(game);
       const turn = game.turn();
       const m = chooseMove(game, 0.15);
       if (m) {
+        const cap = Boolean(m.captured);
         game.move(m);
         board.position(game.fen());
+        lastStateKey = state;
         history.push({ state, move: m.san, turn });
+        updatePgn();
+        if (cap) cmdLog(`capture ${m.san} (${turn})`, "warn");
       }
-      timer = setTimeout(stepSelfPlay, 90);
+      timer = setTimeout(stepSelfPlay, delay);
     }
 
     function checkHumanEnd() {
       if (game.in_checkmate()) {
-        setStatus(game.turn() === "w" ? "Gano el Bot!" : "Ganaste!");
+        const botWon = game.turn() === "w";
+        setStatus(botWon ? "¡Ganó el Bot!" : "¡Ganaste!");
+        setMascot(botWon ? "happy" : "alert", botWon ? "¡Jaque mate!" : "¡Bien jugado, humano!");
       } else if (game.game_over()) {
         setStatus("Tablas / Fin de partida.");
-      } else {
-        setStatus("Tu turno (Blancas).");
+        setMascot("alert", "Tablas.");
+      } else if (game.in_check()) {
+        setMascot("alert", "¡Jaque!");
       }
     }
 
@@ -292,9 +676,11 @@
       const g2 = Math.max(1, incoming.games || 1);
       const w1 = g1 / (g1 + g2);
       const w2 = g2 / (g1 + g2);
-
       for (const [state, moves] of Object.entries(incoming.qTable)) {
-        if (!brain.qTable[state]) brain.qTable[state] = {};
+        if (!brain.qTable[state]) {
+          if (Object.keys(brain.qTable).length >= MAX_STATES) continue;
+          brain.qTable[state] = {};
+        }
         for (const [san, val] of Object.entries(moves)) {
           const prev = Number(brain.qTable[state][san] || 0);
           brain.qTable[state][san] = Number((prev * w1 + Number(val) * w2).toFixed(4));
@@ -305,46 +691,58 @@
       brain.blackWins += Number(incoming.blackWins || 0);
       brain.draws += Number(incoming.draws || 0);
       saveBrain();
+      cmdLog(`brain.merge total_games=${brain.games}`, "ok");
     }
 
+    // Eventos UI
+    document.getElementById("speedRange").oninput = (e) => {
+      document.getElementById("speedVal").textContent = `${e.target.value}ms`;
+    };
+    document.getElementById("btnFlip").onclick = () => { board.flip(); cmdLog("board.flip", "info"); };
+    document.getElementById("btnNewGame").onclick = () => {
+      clearTimeout(timer);
+      mode = "idle";
+      document.getElementById("btnToggle").textContent = "Auto-jugar";
+      game.reset();
+      board.position("start");
+      history = [];
+      updatePgn();
+      setStatus("Nueva partida.");
+      cmdLog("board.reset", "info");
+    };
     document.getElementById("btnToggle").onclick = function () {
       clearTimeout(timer);
       if (mode === "selfplay") {
         mode = "idle";
-        this.textContent = "Auto-jugar (Visual)";
+        this.textContent = "Auto-jugar";
         setStatus("Pausado.");
+        setMascot("idle", "Pausado.");
+        cmdLog("selfplay.pause", "warn");
       } else {
         mode = "selfplay";
         history = [];
         game.reset();
         board.position("start");
-        this.textContent = "Pausar Auto-juego";
-        setStatus("Entrenando en vivo...");
+        this.textContent = "Pausar";
+        setStatus("Auto-juego en vivo...");
+        setMascot("think", "¡Jugando solo!");
+        cmdLog("selfplay.start", "ok");
         stepSelfPlay();
       }
     };
-
-    document.getElementById("btn1k").onclick = () => {
-      clearTimeout(timer);
-      mode = "idle";
-      document.getElementById("btnToggle").textContent = "Auto-jugar (Visual)";
-      setStatus("Simulando 1,000 partidas...");
-      setTimeout(() => {
-        for (let i = 0; i < 1000; i++) playInstantGame();
-        saveBrain();
-        setStatus("1,000 partidas listas!");
-      }, 30);
-    };
-
+    document.getElementById("btn1k").onclick = () => train1kChunked(1000);
     document.getElementById("btnPlayHuman").onclick = () => {
       clearTimeout(timer);
       mode = "vs_human";
-      document.getElementById("btnToggle").textContent = "Auto-jugar (Visual)";
+      document.getElementById("btnToggle").textContent = "Auto-jugar";
       game.reset();
       board.position("start");
+      board.orientation("white");
+      updatePgn();
       setStatus("Tu turno (Blancas).");
+      setMascot("idle", "¡Te reto! Mueve blancas.");
+      cmdLog("mode.vs_human", "info");
     };
-
     document.getElementById("btnExport").onclick = () => {
       const blob = new Blob([JSON.stringify(brain)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -353,37 +751,66 @@
       a.download = "cerebro_ajedrez.json";
       a.click();
       URL.revokeObjectURL(url);
+      cmdLog("brain.export cerebro_ajedrez.json", "ok");
     };
-
     document.getElementById("fileImport").onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          mergeBrain(parsed);
-          setStatus(`Fusionado. Total partidas: ${brain.games}`);
+          mergeBrain(JSON.parse(ev.target.result));
+          setStatus(`Fusionado. Total: ${brain.games}`);
         } catch {
-          setStatus("JSON invalido.");
+          cmdLog("brain.merge error: JSON invalido", "err");
         }
       };
       reader.readAsText(file);
     };
-
     document.getElementById("btnReset").onclick = () => {
-      if (!confirm("Borrar memoria del bot?")) return;
+      if (!confirm("¿Borrar memoria del bot?")) return;
       clearTimeout(timer);
       mode = "idle";
       brain = defaultBrain();
       localStorage.removeItem(STORAGE_KEY);
-      game.reset();
-      board.position("start");
+      document.getElementById("progressBar").style.width = "0%";
+      document.getElementById("progressLabel").textContent = "Progreso: 0% • 0 pts/s";
       renderStats();
-      setStatus("Memoria reiniciada.");
+      renderBrainInspector();
+      cmdLog("brain.reset", "warn");
+    };
+    document.getElementById("btnCopyCmd").onclick = () => {
+      navigator.clipboard?.writeText(document.getElementById("cmdBody").innerText);
+      cmdLog("cmd.copied", "info");
+    };
+    document.getElementById("btnClearCmd").onclick = () => {
+      document.getElementById("cmdBody").innerHTML = "";
     };
 
+    // Minimizar y arrastrar ventana estilo Windows del cerebro
+    const winEl = document.getElementById("brainWindow");
+    const winBar = document.getElementById("brainWinBar");
+    const winBody = document.getElementById("brainWinBody");
+    document.getElementById("btnMinWin").onclick = () => winBody.classList.toggle("collapsed");
+
+    let dragState = null;
+    winBar.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".win-dot")) return;
+      const rect = winEl.getBoundingClientRect();
+      dragState = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+      winEl.style.position = "relative";
+      winBar.setPointerCapture(e.pointerId);
+    });
+    winBar.addEventListener("pointermove", (e) => {
+      if (!dragState) return;
+      winEl.style.left = `${e.clientX - dragState.dx - winEl.offsetLeft + winEl.getBoundingClientRect().left}px`;
+      winEl.style.top = `${e.clientY - dragState.dy - winEl.offsetTop + winEl.getBoundingClientRect().top}px`;
+    });
+    winBar.addEventListener("pointerup", () => { dragState = null; });
+
     renderStats();
+    renderBrainInspector();
+    cmdLog("sandbox.init v3 ready (SVG fallback active)", "ok");
   </script>
 </body>
 </html>
