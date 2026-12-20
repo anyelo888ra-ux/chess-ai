@@ -33,6 +33,7 @@ jobs:
         run: |
           python -m py_compile bot_chess.py
           test -f index.html
+          python scripts_validate_repo.py
 
       - name: Prepare Pages artifact
         run: |
