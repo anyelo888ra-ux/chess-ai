@@ -34,7 +34,7 @@ jobs:
           pip install chess
 
       - name: Run repository & brain validator
-        run: python scripts/validate_repo.py
+        run: python validate_repo.py
 
       - name: Smoke test self-play bot (5 games)
         run: |
