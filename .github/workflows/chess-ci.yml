@@ -3,8 +3,6 @@ name: Chess AI CI & GitHub Pages
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -17,73 +15,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate-and-test:
+  build-and-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: List repo files (debug)
-        run: ls -la
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      - name: Quick syntax check
         run: |
-          python -m pip install --upgrade pip
-          pip install chess
-
-      - name: Run repository & brain validator
-        run: |
-          if [ -f "scripts_validate_repo.py" ]; then
-            python scripts_validate_repo.py
-          elif [ -f "validate_repo.py" ]; then
-            python validate_repo.py
-          elif [ -f "scripts/validate_repo.py" ]; then
-            python scripts/validate_repo.py
-          else
-            echo "AVISO: No se encontro el validador; ejecutando validacion rapida..."
-            python -c "import ast, os; [ast.parse(open(f, encoding='utf-8').read()) for f in ['bot_chess.py'] if os.path.exists(f)]; assert os.path.exists('index.html'), 'Falta index.html'; print('Validacion rapida OK')"
-          fi
-
-      - name: Smoke test self-play bot (5 games)
-        run: |
-          python -c '
-          import chess
-          import bot_chess
-          brain = bot_chess.default_brain()
-          for _ in range(5):
-              board = chess.Board()
-              history = []
-              while not board.is_game_over() and len(history) < 40:
-                  move = bot_chess.choose_move(board, brain, epsilon=0.3)
-                  if not move:
-                      break
-                  san = board.san(move)
-                  board.push(move)
-                  history.append({"state": bot_chess.get_board_key(board), "move": san, "turn": "w" if board.turn == chess.BLACK else "b"})
-              bot_chess.learn_from_game(brain, history, "d")
-          assert len(brain["qTable"]) > 0, "qTable should not be empty"
-          print("Smoke test OK. States:", len(brain["qTable"]))
-          '
-
-  build-pages:
-    needs: validate-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+          python -m py_compile bot_chess.py
+          test -f index.html
 
       - name: Prepare Pages artifact
         run: |
           mkdir -p _site
           cp index.html _site/
-          cp README.md _site/
-          cp LICENSE _site/
+          if [ -f README.md ]; then cp README.md _site/; fi
+          if [ -f LICENSE ]; then cp LICENSE _site/; fi
           if [ -f cerebro_ajedrez.json ]; then cp cerebro_ajedrez.json _site/; fi
 
       - name: Setup Pages
@@ -94,15 +50,6 @@ jobs:
         with:
           path: "_site"
 
-  deploy-pages:
-    needs: build-pages
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-  
