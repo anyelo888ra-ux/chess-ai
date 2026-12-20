@@ -11,7 +11,7 @@ REQUIRED_FILES = [
 ]
 
 REQUIRED_HTML_TOKENS = [
-    "chessBotBrain_v2",
+    "chessBotBrain_v3",
     "btnToggle",
     "btn1k",
     "btnPlayHuman",
